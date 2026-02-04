@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Urban Life Simulator</title>
+    <link rel="stylesheet" href="urban-life-simulator.css">
+    <link href="https://fonts.googleapis.com/css2?family=VT323&family=Space+Mono&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div id="game-container">
+        <canvas id="game-canvas"></canvas>
+        
+        <!-- Status UI -->
+        <div id="status-ui" class="ui-panel">
+            <div class="scanlines"></div>
+            <div class="stats-grid">
+                <div class="stat-item">
+                    <span class="stat-label">HEALTH</span>
+                    <div class="stat-bar">
+                        <div id="health-bar" class="stat-fill"></div>
+                    </div>
+                    <span id="health-value" class="stat-value">100</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">HUNGER</span>
+                    <div class="stat-bar">
+                        <div id="hunger-bar" class="stat-fill"></div>
+                    </div>
+                    <span id="hunger-value" class="stat-value">100</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">ENERGY</span>
+                    <div class="stat-bar">
+                        <div id="energy-bar" class="stat-fill"></div>
+                    </div>
+                    <span id="energy-value" class="stat-value">100</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">MONEY</span>
+                    <span id="money-value" class="stat-value">$500</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">WANTED</span>
+                    <div id="wanted-stars" class="wanted-display">★★★★★</div>
+                </div>
+            </div>
+            <div id="time-display" class="time-display">12:00 PM</div>
+            <div id="location-display" class="location-display">Downtown</div>
+        </div>
+
+        <!-- Survival Mode UI -->
+        <div id="survival-hud" class="ui-panel" style="display: none;">
+            <div id="wave-announcement" class="wave-announcement-text"></div>
+            <div id="wave-counter" class="survival-text">WAVE 1</div>
+            <div id="enemies-remaining" class="survival-text">ENEMIES: 0</div>
+        </div>
+        <div id="crosshair">+</div>
+        <div id="hit-marker"></div>
+
+        <!-- Overseer Vote UI -->
+        <div id="overseer-vote-container" class="ui-panel" style="display: none;">
+            <div id="overseer-title" class="survival-text">OVERSEER VOTE</div>
+            <div id="overseer-timer" class="survival-text">20</div>
+            <div id="overseer-options">
+                <div id="vote-option-a" class="vote-option">
+                    <div class="vote-option-title">A: THE GIFT</div>
+                    <div class="vote-option-desc">Stabilized Ammo Cache</div>
+                </div>
+                <div id="vote-option-b" class="vote-option">
+                    <div class="vote-option-title">B: THE CURSE</div>
+                    <div class="vote-option-desc">Systemic Drift</div>
+                </div>
+            </div>
+        </div>
+        <div id="overseer-result-container" class="ui-panel" style="display: none;">
+            <div id="overseer-result-text" class="survival-text">RESULT: SYSTEMIC DRIFT ACTIVATED</div>
+        </div>
+        <div id="screen-distortion-effect"></div>
+
+        <!-- Radio UI -->
+        <div id="uls-radio" class="radio-panel">
+            <div class="radio-display">
+                <div class="station-name" id="station-name-display">Power Off</div>
+                <div class="track-title" id="track-name">--</div>
+                <div class="track-time" id="track-time">--:-- / --:--</div>
+            </div>
+            <div class="radio-controls">
+                <button id="radio-power" class="radio-btn power-btn">⏻</button>
+                <button id="radio-prev" class="radio-btn">⏮</button>
+                <button id="radio-play" class="radio-btn play-btn">▶</button>
+                <button id="radio-next" class="radio-btn">⏭</button>
+                <button id="radio-shuffle" class="radio-btn">🔀</button>
+            </div>
+            <div class="volume-control">
+                <span>🔊</span>
+                <input type="range" id="volume-slider" min="0" max="100" value="70">
+            </div>
+            <div class="station-buttons" id="station-buttons-container">
+                <!-- Station buttons will be populated by JS -->
+            </div>
+        </div>
+
+        <!-- Living Hell UI Overlay -->
+        <div id="living-hell-overlay" style="display: none;">
+            <div class="hell-header">
+                <h1>🔥 LIVING HELL MODE 🔥</h1>
+                <div class="hell-stats">
+                    <span>HEAT: <span id="house-heat">0</span>%</span>
+                    <span>VIEWERS: <span id="viewer-count">0</span></span>
+                </div>
+            </div>
+            <div id="hell-narrative" class="hell-narrative"></div>
+            <div id="hell-choices" class="hell-choices"></div>
+        </div>
+
+        <!-- Mobile Controls -->
+        <div id="mobile-controls" class="mobile-controls">
+            <div id="joystick-zone"></div>
+            <div class="action-buttons">
+                <button id="interact-btn" class="action-btn">USE</button>
+                <button id="fire-btn" class="action-btn">FIRE</button>
+                <button id="jump-btn" class="action-btn">JUMP</button>
+            </div>
+        </div>
+
+        <!-- Fast Travel Menu -->
+        <div id="fast-travel-menu" class="menu-panel" style="display: none;">
+            <h2>FAST TRAVEL</h2>
+            <div id="location-list"></div>
+            <button id="close-travel">CANCEL</button>
+        </div>
+
+        <!-- Inventory Menu -->
+        <div id="inventory-menu" class="menu-panel" style="display: none;">
+            <h2>INVENTORY</h2>
+            <div id="inventory-list"></div>
+            <button id="close-inventory">CLOSE</button>
+        </div>
+
+        <!-- Loading Screen -->
+        <div id="loading-screen">
+            <div class="loading-content">
+                <h1>URBAN LIFE SIMULATOR</h1>
+                <div class="loading-bar">
+                    <div id="loading-progress"></div>
+                </div>
+                <p id="loading-text">Initializing...</p>
+            </div>
+        </div>
+    </div>
+
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "https://esm.sh/three@0.160.0",
+            "three/addons/": "https://esm.sh/three@0.160.0/examples/jsm/",
+            "nipplejs": "https://esm.sh/nipplejs@0.10.1"
+        }
+    }
+    </script>
+    <script type="module" src="urban-life-simulator.js"></script>
+    <script>
+      // Simple service worker to enable cross-origin isolation for shared array buffer if needed in future
+      if (typeof SharedArrayBuffer === 'undefined') {
+          // You can also add a message to the user here
+          console.warn('SharedArrayBuffer is not available. Some features might be affected.');
+      }
+    </script>
+</body>
+</html>

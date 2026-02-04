@@ -1,0 +1,268 @@
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wake Up in Bikini Bottom with Friends</title>
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "https://unpkg.com/three@0.158.0/build/three.module.js",
+            "three/addons/": "https://unpkg.com/three@0.158.0/examples/jsm/"
+        }
+    }
+    </script>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div id="game-container">
+        <!-- Loading Screen -->
+        <div id="loading-screen" class="screen">
+            <div class="glitch-text" data-text="BIKINI BOTTOM">BIKINI BOTTOM</div>
+            <div class="loading-bar">
+                <div class="loading-progress"></div>
+            </div>
+            <div class="loading-text">CORRUPTING UNDERWATER REALITY...</div>
+        </div>
+
+        <!-- Main Menu -->
+        <div id="main-menu" class="screen hidden">
+            <div class="menu-title glitch-text" data-text="BIKINI BOTTOM">BIKINI BOTTOM</div>
+            <div class="menu-subtitle">WAKE UP WITH FRIENDS</div>
+            <div class="menu-buttons">
+                <button id="join-game" class="menu-btn">DIVE INTO CHAOS</button>
+                <button id="controls-btn" class="menu-btn">CONTROLS</button>
+            </div>
+            <div class="corruption-meter">
+                <div class="corruption-label">SYSTEM CORRUPTION</div>
+                <div class="corruption-bar">
+                    <div class="corruption-fill"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Lobby Screen -->
+        <div id="lobby-screen" class="screen hidden">
+            <div class="lobby-title glitch-text" data-text="PREPARE FOR CHAOS">PREPARE FOR CHAOS</div>
+            <div class="lobby-content">
+                <div class="lobby-players">
+                    <h2>PLAYERS</h2>
+                    <ul id="lobby-player-list">
+                        <!-- Player items will be added here by UIManager.js -->
+                    </ul>
+                </div>
+                <div class="lobby-controls">
+                    <h2>CUSTOMIZE</h2>
+                    <div class="control-group">
+                        <label for="avatar-select">Avatar:</label>
+                        <select id="avatar-select">
+                            <option value="spongebob">SpongeBob</option>
+                            <option value="patrick">Patrick</option>
+                            <option value="squidward">Squidward</option>
+                            <option value="sandy">Sandy</option>
+                        </select>
+                    </div>
+                    <div class="control-group">
+                        <label for="team-color-select">Team Color:</label>
+                        <select id="team-color-select">
+                            <option value="blue">Blue</option>
+                            <option value="red">Red</option>
+                            <option value="green">Green</option>
+                            <option value="yellow">Yellow</option>
+                        </select>
+                    </div>
+                    <div class="control-group">
+                        <label>Class:</label>
+                        <div id="class-selection-buttons">
+                            <button class="class-select-button selected" data-class="assault">Assault</button>
+                            <button class="class-select-button" data-class="scout">Scout</button>
+                            <button class="class-select-button" data-class="heavy">Heavy</button>
+                        </div>
+                    </div>
+                    <button id="ready-button" class="lobby-btn">Ready</button>
+                </div>
+                <div class="lobby-chat">
+                    <h2>CHAT</h2>
+                    <div id="chat-messages">
+                        <!-- Chat messages will appear here -->
+                    </div>
+                    <div class="chat-input">
+                        <input type="text" id="chat-input-field" placeholder="Type a message...">
+                        <button id="send-chat-button">Send</button>
+                    </div>
+                </div>
+                <div class="lobby-chaos-vote">
+                    <h2>VOTE FOR CHAOS INFLUENCER</h2>
+                    <p>The player with the most votes will gain special advantages during chaos events!</p>
+                    <ul id="chaos-vote-list">
+                        <!-- Vote items will be added here by UIManager.js -->
+                    </ul>
+                    <div id="chaos-influencer-display" class="hidden">
+                        Current Chaos Influencer: <span id="chaos-influencer-name">None</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Game UI -->
+        <div id="game-ui" class="hidden">
+            <!-- HUD -->
+            <div id="hud">
+                <div class="hud-top">
+                    <div class="team-info">
+                        <div id="team-name">TEAM SPONGEBOB</div>
+                        <div id="team-score">FRAGMENTS: 0</div>
+                    </div>
+                    <div class="corruption-display">
+                        <div class="corruption-text">CORRUPTION</div>
+                        <div id="corruption-level">0%</div>
+                    </div>
+                    <div class="enemy-team-info">
+                        <div id="enemy-team-name">TEAM SQUIDWARD</div>
+                        <div id="enemy-team-score">FRAGMENTS: 0</div>
+                    </div>
+                </div>
+                
+                <div class="hud-bottom">
+                    <div class="weapon-info">
+                        <div id="weapon-name">JELLYFISH BLASTER</div>
+                        <div id="ammo-count">30/120</div>
+                    </div>
+                    <div class="health-info">
+                        <div id="health-bar">
+                            <div id="health-fill"></div>
+                        </div>
+                        <div id="health-text">100</div>
+                    </div>
+                </div>
+
+                <!-- Fragment Indicator -->
+                <div id="fragment-indicator" class="hidden">
+                    <div class="fragment-text">KRABBY PATTY SECRET ACQUIRED</div>
+                    <div class="fragment-arrow">↑</div>
+                </div>
+
+                <!-- Crosshair -->
+                <div id="crosshair">
+                    <div class="crosshair-dot"></div>
+                    <div class="crosshair-lines">
+                        <div class="crosshair-line top"></div>
+                        <div class="crosshair-line right"></div>
+                        <div class="crosshair-line bottom"></div>
+                        <div class="crosshair-line left"></div>
+                    </div>
+                </div>
+
+                <!-- Interaction Indicator -->
+                <div id="interaction-indicator" class="hidden">
+                    <div class="interaction-text">Press [F] to interact</div>
+                </div>
+                
+                <!-- Treasure Map Status -->
+                <div id="treasure-map-status" class="hidden">
+                    <div class="treasure-status">PLANKTON'S MAP STATUS</div>
+                </div>
+                
+                <!-- Remembrance Overlay -->
+                <div id="remembrance-overlay" class="hidden">
+                    <div class="remembrance-title">PATRICK'S MEMORY ACTIVATED</div>
+                    <div class="remembrance-subtitle">All jellyfish locations revealed!</div>
+                </div>
+            </div>
+
+            <!-- Console -->
+            <div id="console" class="hidden">
+                <div class="console-header">SANDY'S COMPUTER</div>
+                <div id="console-output"></div>
+                <div class="console-input-line">
+                    <span class="console-prompt">></span>
+                    <input type="text" id="console-input" autocomplete="off">
+                </div>
+            </div>
+
+            <!-- Kill Feed -->
+            <div id="kill-feed-container"></div>
+
+            <!-- Player List -->
+            <div id="player-list">
+                <div class="player-list-header">UNDERWATER FRIENDS</div>
+                <div id="player-list-content"></div>
+            </div>
+
+            <!-- Map Reveal Overlay -->
+            <div id="map-reveal-overlay" style="display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 70vw; height: 70vh; background-color: rgba(0,20,0,0.85); border: 2px solid #0f0; z-index: 900; box-shadow: 0 0 20px #0f0;">
+                <img id="map-reveal-image" src="placeholder_map_layout.png" style="width: 100%; height: 100%; object-fit: contain; opacity: 0.5;" alt="Map Layout">
+                <div id="map-reveal-player-icons" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%;">
+                    <!-- Player icons will be added here -->
+                </div>
+                <div id="map-reveal-timer" style="position: absolute; bottom: 10px; right: 10px; color: #0f0; font-size: 20px;"></div>
+            </div>
+
+            <!-- Confessional Booth UI -->
+            <div id="confessional-prompt" style="display: none; position: fixed; top: 70%; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.7); padding: 15px; color: white; border-radius: 5px; border: 1px solid var(--primary-color); z-index: 950;">Press E to record confessional.</div>
+            <div id="confessional-input-overlay" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 1001; display: flex; justify-content: center; align-items: center;">
+                <div style="background: #001122; padding: 25px; border-radius: 8px; text-align: center; border: 2px solid var(--primary-color); box-shadow: 0 0 15px var(--primary-color);">
+                    <h3 style="color: var(--secondary-color); margin-bottom: 15px; font-size: 1.5em;">Enter your Confession</h3>
+                    <p style="color: #ccc; font-size: 0.9em; margin-bottom:15px;">(max 100 characters)</p>
+                    <input type="text" id="confessional-text-input" maxlength="100" style="width: 350px; padding: 12px; margin-bottom: 20px; background-color: #002233; border: 1px solid var(--primary-color); color: white; font-family: 'Orbitron', monospace; font-size: 1em;">
+                    <div style="display: flex; justify-content: space-around;">
+                        <button id="submit-confessional-button" class="menu-btn" style="min-width: 120px; background: linear-gradient(45deg, #008844, #00cc66); border-color: #00cc66;">Submit</button>
+                        <button id="cancel-confessional-button" class="menu-btn" style="min-width: 120px; background: linear-gradient(45deg, #880000, #cc0000); border-color: #cc0000;">Cancel</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Match Summary Screen -->
+            <div id="match-summary-screen" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.95); color: white; z-index: 2000; overflow-y: auto; padding: 20px; box-sizing: border-box; font-family: 'Orbitron', monospace;">
+                <h2 style="text-align: center; color: var(--secondary-color); margin-bottom: 20px; font-size: 2em;">Match Summary</h2>
+
+                <div id="summary-stats" style="margin-bottom: 20px; background: rgba(20,20,40,0.7); padding: 15px; border-radius: 5px; border: 1px solid var(--primary-color);">
+                    <h3 style="color: var(--primary-color); margin-bottom: 10px;">Key Statistics</h3>
+                    <p><strong>Longest Fragment Holder:</strong> <span id="summary-longest-holder">-</span></p>
+                    <p><strong>Most Commands Used:</strong> <span id="summary-most-commands">-</span></p>
+                </div>
+
+                <div id="summary-confessionals" style="margin-bottom: 20px; background: rgba(20,20,40,0.7); padding: 15px; border-radius: 5px; border: 1px solid var(--primary-color);">
+                    <h3 style="color: var(--primary-color); margin-bottom: 10px;">Confessional Highlights</h3>
+                    <ul id="summary-confessional-list" style="list-style: none; padding-left: 0; max-height: 150px; overflow-y: auto;"></ul>
+                </div>
+
+                <div id="summary-timeline" style="margin-bottom: 20px; background: rgba(20,20,40,0.7); padding: 15px; border-radius: 5px; border: 1px solid var(--primary-color);">
+                    <h3 style="color: var(--primary-color); margin-bottom: 10px;">Match Timeline (Chaos Log)</h3>
+                    <textarea id="summary-timeline-log" style="width: 100%; height: 150px; background: #111; color: #ddd; font-family: 'Courier New', Courier, monospace; resize: none; border: 1px solid #444; padding: 5px;" readonly></textarea>
+                    <button id="copy-timeline-button" class="menu-btn" style="margin-top: 10px; padding: 8px 15px; font-size: 0.9em;">Copy Timeline</button>
+                </div>
+
+                <div id="summary-screenshot-container" style="margin-bottom: 20px; text-align: center; background: rgba(20,20,40,0.7); padding: 15px; border-radius: 5px; border: 1px solid var(--primary-color);">
+                    <h3 style="color: var(--primary-color); margin-bottom: 10px;">Endgame Screenshot</h3>
+                    <img id="summary-screenshot-img" style="max-width: 90%; max-height: 250px; border: 1px solid #555; display: block; margin: 0 auto 10px auto;" alt="Endgame Screenshot"/>
+                    <a id="download-screenshot-link" download="game_screenshot.png" class="menu-btn" style="display: inline-block; text-decoration: none; padding: 8px 15px; font-size: 0.9em;">Download Screenshot</a>
+                </div>
+
+                <button id="close-summary-button" class="menu-btn" style="display: block; margin: 20px auto 0 auto; width: 200px;">Close</button>
+            </div>
+        </div>
+
+        <!-- Game Canvas -->
+        <canvas id="game-canvas"></canvas>
+
+        <!-- Mobile Controls -->
+        <div id="mobile-controls" class="hidden">
+            <div class="mobile-joystick" id="movement-joystick"></div>
+            <div class="mobile-buttons">
+                <button class="mobile-btn" id="shoot-btn">FIRE</button>
+                <button class="mobile-btn" id="jump-btn">JUMP</button>
+                <button class="mobile-btn" id="console-btn">~</button>
+            </div>
+        </div>
+
+        <!-- Game Over Screen -->
+        <div id="game-over" class="screen hidden">
+            <div class="game-over-title glitch-text" data-text="BIKINI BOTTOM SAVED">BIKINI BOTTOM SAVED</div>
+            <div id="game-over-details"></div>
+            <button id="play-again" class="menu-btn">RETURN TO THE DEPTHS</button>
+        </div>
+    </div>
+
+    <script src="game.js" type="module"></script>
+</body>
+</html>

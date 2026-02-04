@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<files>
+  <file name="TOYSTORY.EXE" source="original">
+    <mtime>1672690195</mtime>
+    <size>1638912</size>
+    <md5>ea14a868dbcc21babcf140c81c835c65</md5>
+    <crc32>436b1889</crc32>
+    <sha1>e456d1850e555ea252faaa494c1888d6380d21a6</sha1>
+    <format>Windows Executable</format>
+    <viruscheck>1672690530</viruscheck>
+  </file>
+  <file name="toystory_202301_archive.torrent" source="metadata">
+    <btih>54162c65142efd68f2081bfd26dde39ca24891f9</btih>
+    <mtime>1698517316</mtime>
+    <size>1734</size>
+    <md5>b23a2d3431eede57440a735d793d3997</md5>
+    <crc32>8df785e6</crc32>
+    <sha1>20c88117ebe8c5249a2d0e66f2f5e80cb8a8e4a6</sha1>
+    <format>Archive BitTorrent</format>
+  </file>
+  <file name="toystory_202301_files.xml" source="original">
+    <format>Metadata</format>
+    <md5>525e080bc89c9578dcbd5c026c2db8d9</md5>
+    <summation>md5</summation>
+  </file>
+  <file name="toystory_202301_meta.sqlite" source="original">
+    <mtime>1672690218</mtime>
+    <size>20480</size>
+    <md5>781efb2a08b0bb298bd82821de69133b</md5>
+    <crc32>d58f4958</crc32>
+    <sha1>10875f1ad9e47f5ea2e03112d63ad6b2f72fcf05</sha1>
+    <format>Metadata</format>
+  </file>
+  <file name="toystory_202301_meta.xml" source="original">
+    <mtime>1698517314</mtime>
+    <size>872</size>
+    <md5>b85e30141a4caa4b443d193f87e4b8ce</md5>
+    <crc32>696818dd</crc32>
+    <sha1>d6bf30eec57ffdca3391ad20fa856fe37b696c37</sha1>
+    <format>Metadata</format>
+  </file>
+  <file name="toystory_202301_reviews.xml" source="original">
+    <mtime>1695870357</mtime>
+    <size>630</size>
+    <md5>90b99fe72a13e447470ae5d527885b20</md5>
+    <crc32>76fa0868</crc32>
+    <sha1>c4abe8ef4991854f74acd7d61f7f5915d1d4a40c</sha1>
+    <format>Metadata</format>
+  </file>
+</files>

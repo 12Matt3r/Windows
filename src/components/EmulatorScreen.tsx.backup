@@ -1,0 +1,569 @@
+import { useState, useEffect, useRef } from 'react';
+import { useEmulatorStore } from '../store/emulatorStore';
+import {
+  Play,
+  Pause,
+  RotateCcw,
+  Save,
+  FolderOpen,
+  Settings as SettingsIcon,
+  Volume2,
+  VolumeX,
+} from 'lucide-react';
+import jsnes from 'jsnes';
+
+interface EmulatorScreenProps {
+  gameId: string;
+  onExit: () => void;
+}
+
+// NES Controller button mappings
+const NES_BUTTONS = {
+  A: 0,
+  B: 1,
+  SELECT: 2,
+  START: 3,
+  UP: 4,
+  DOWN: 5,
+  LEFT: 6,
+  RIGHT: 7,
+};
+
+const EmulatorScreen = ({ gameId, onExit }: EmulatorScreenProps) => {
+  const { games, config, updateConfig, isPlaying, isPaused, setPlaying, setPaused, createSaveState, saveStates } =
+    useEmulatorStore();
+  const game = games.find((g) => g.id === gameId);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const nesRef = useRef<any>(null);
+  const audioContextRef = useRef<AudioContext | null>(null);
+  const audioBufferRef = useRef<Float32Array>(new Float32Array(8192));
+  const audioBufferIndexRef = useRef<number>(0);
+  const animationFrameRef = useRef<number>(0);
+  const [showSettings, setShowSettings] = useState(false);
+  const [showSaveStates, setShowSaveStates] = useState(false);
+  const [emulatorReady, setEmulatorReady] = useState(false);
+  const pressedKeys = useRef<Set<string>>(new Set());
+
+  // Audio output callback
+  const audioCallback = (sample: number) => {
+    if (!config.enableSound || !audioContextRef.current) return;
+
+    audioBufferRef.current[audioBufferIndexRef.current] = sample;
+    audioBufferIndexRef.current++;
+
+    // When buffer is full, play it
+    if (audioBufferIndexRef.current >= audioBufferRef.current.length) {
+      try {
+        const audioBuffer = audioContextRef.current.createBuffer(
+          1,
+          audioBufferRef.current.length,
+          audioContextRef.current.sampleRate
+        );
+        const channelData = audioBuffer.getChannelData(0);
+        channelData.set(audioBufferRef.current);
+
+        const source = audioContextRef.current.createBufferSource();
+        const gainNode = audioContextRef.current.createGain();
+        gainNode.gain.value = config.volume / 100;
+        source.buffer = audioBuffer;
+        source.connect(gainNode);
+        gainNode.connect(audioContextRef.current.destination);
+        source.start();
+      } catch (e) {
+        console.warn('Audio playback error:', e);
+      }
+
+      audioBufferIndexRef.current = 0;
+    }
+  };
+
+  // Frame rendering callback
+  const frameCallback = (frameBuffer: number[]) => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    // NES resolution is 256x240
+    const imageData = ctx.createImageData(256, 240);
+    
+    for (let i = 0; i < frameBuffer.length; i++) {
+      const pixel = frameBuffer[i];
+      imageData.data[i * 4] = pixel & 0xff;        // R
+      imageData.data[i * 4 + 1] = (pixel >> 8) & 0xff;  // G
+      imageData.data[i * 4 + 2] = (pixel >> 16) & 0xff; // B
+      imageData.data[i * 4 + 3] = 0xff;            // A
+    }
+
+    ctx.putImageData(imageData, 0, 0);
+  };
+
+  // Initialize emulator
+  useEffect(() => {
+    if (!game || game.platform !== 'NES') {
+      console.warn('Only NES games are currently supported');
+      return;
+    }
+
+    // Initialize audio context
+    try {
+      audioContextRef.current = new (window.AudioContext || (window as any).webkitAudioContext)();
+    } catch (e) {
+      console.warn('Web Audio API not supported:', e);
+    }
+
+    // Initialize NES emulator
+    nesRef.current = new jsnes.NES({
+      onFrame: frameCallback,
+      onAudioSample: audioCallback,
+    });
+
+    // Load ROM if available
+    if (game.romData) {
+      try {
+        const romData = game.romData instanceof Uint8Array ? 
+          Array.from(game.romData) : 
+          Array.from(new Uint8Array(game.romData));
+        
+        nesRef.current.loadROM(romData.join(''));
+        setEmulatorReady(true);
+        setPlaying(true);
+      } catch (e) {
+        console.error('Failed to load ROM:', e);
+        drawErrorScreen('Failed to load ROM');
+      }
+    } else {
+      // Draw info screen if no ROM data
+      drawInfoScreen();
+    }
+
+    return () => {
+      setPlaying(false);
+      if (animationFrameRef.current) {
+        cancelAnimationFrame(animationFrameRef.current);
+      }
+      if (audioContextRef.current) {
+        audioContextRef.current.close();
+      }
+    };
+  }, [gameId, game]);
+
+  // Game loop
+  useEffect(() => {
+    if (!emulatorReady || isPaused || !nesRef.current) return;
+
+    let lastTime = performance.now();
+    const targetFPS = 60;
+    const frameTime = 1000 / targetFPS / config.speedMultiplier;
+
+    const runFrame = (currentTime: number) => {
+      const elapsed = currentTime - lastTime;
+
+      if (elapsed >= frameTime) {
+        try {
+          nesRef.current.frame();
+        } catch (e) {
+          console.error('Emulation error:', e);
+        }
+        lastTime = currentTime - (elapsed % frameTime);
+      }
+
+      animationFrameRef.current = requestAnimationFrame(runFrame);
+    };
+
+    animationFrameRef.current = requestAnimationFrame(runFrame);
+
+    return () => {
+      if (animationFrameRef.current) {
+        cancelAnimationFrame(animationFrameRef.current);
+      }
+    };
+  }, [emulatorReady, isPaused, config.speedMultiplier]);
+
+  // Keyboard input handling
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      const key = e.code;
+      if (pressedKeys.current.has(key)) return;
+      pressedKeys.current.add(key);
+
+      if (!nesRef.current) return;
+
+      const player = 1;
+      switch (key) {
+        case 'ArrowUp':
+          nesRef.current.buttonDown(player, NES_BUTTONS.UP);
+          e.preventDefault();
+          break;
+        case 'ArrowDown':
+          nesRef.current.buttonDown(player, NES_BUTTONS.DOWN);
+          e.preventDefault();
+          break;
+        case 'ArrowLeft':
+          nesRef.current.buttonDown(player, NES_BUTTONS.LEFT);
+          e.preventDefault();
+          break;
+        case 'ArrowRight':
+          nesRef.current.buttonDown(player, NES_BUTTONS.RIGHT);
+          e.preventDefault();
+          break;
+        case 'KeyZ':
+          nesRef.current.buttonDown(player, NES_BUTTONS.A);
+          break;
+        case 'KeyX':
+          nesRef.current.buttonDown(player, NES_BUTTONS.B);
+          break;
+        case 'Enter':
+          nesRef.current.buttonDown(player, NES_BUTTONS.START);
+          e.preventDefault();
+          break;
+        case 'ShiftRight':
+        case 'ShiftLeft':
+          nesRef.current.buttonDown(player, NES_BUTTONS.SELECT);
+          break;
+      }
+    };
+
+    const handleKeyUp = (e: KeyboardEvent) => {
+      const key = e.code;
+      pressedKeys.current.delete(key);
+
+      if (!nesRef.current) return;
+
+      const player = 1;
+      switch (key) {
+        case 'ArrowUp':
+          nesRef.current.buttonUp(player, NES_BUTTONS.UP);
+          break;
+        case 'ArrowDown':
+          nesRef.current.buttonUp(player, NES_BUTTONS.DOWN);
+          break;
+        case 'ArrowLeft':
+          nesRef.current.buttonUp(player, NES_BUTTONS.LEFT);
+          break;
+        case 'ArrowRight':
+          nesRef.current.buttonUp(player, NES_BUTTONS.RIGHT);
+          break;
+        case 'KeyZ':
+          nesRef.current.buttonUp(player, NES_BUTTONS.A);
+          break;
+        case 'KeyX':
+          nesRef.current.buttonUp(player, NES_BUTTONS.B);
+          break;
+        case 'Enter':
+          nesRef.current.buttonUp(player, NES_BUTTONS.START);
+          break;
+        case 'ShiftRight':
+        case 'ShiftLeft':
+          nesRef.current.buttonUp(player, NES_BUTTONS.SELECT);
+          break;
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('keyup', handleKeyUp);
+
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('keyup', handleKeyUp);
+    };
+  }, [emulatorReady]);
+
+  const drawInfoScreen = () => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    ctx.fillStyle = '#1a1a2e';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    
+    ctx.fillStyle = '#00ff88';
+    ctx.font = 'bold 20px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('NES Emulator Ready', canvas.width / 2, canvas.height / 2 - 40);
+    
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '16px monospace';
+    ctx.fillText(game?.title || 'Game', canvas.width / 2, canvas.height / 2);
+    
+    ctx.fillStyle = '#aaaaaa';
+    ctx.font = '12px monospace';
+    ctx.fillText('Load a ROM file to start playing', canvas.width / 2, canvas.height / 2 + 30);
+    ctx.fillText('Use Game Library to upload ROMs', canvas.width / 2, canvas.height / 2 + 50);
+  };
+
+  const drawErrorScreen = (message: string) => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    ctx.fillStyle = '#2e1a1a';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    
+    ctx.fillStyle = '#ff4444';
+    ctx.font = 'bold 18px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('Error', canvas.width / 2, canvas.height / 2 - 20);
+    
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '14px monospace';
+    ctx.fillText(message, canvas.width / 2, canvas.height / 2 + 10);
+  };
+
+  const handleSaveState = () => {
+    if (!game || !nesRef.current) return;
+    
+    try {
+      // Get NES state (this is simplified - real implementation would serialize full state)
+      const stateData = JSON.stringify({
+        timestamp: Date.now(),
+        gameId: game.id,
+      });
+      const encoder = new TextEncoder();
+      const data = encoder.encode(stateData).buffer;
+      
+      createSaveState(game.id, 1, `Save ${new Date().toLocaleTimeString()}`, data);
+      alert('Game saved successfully!');
+    } catch (e) {
+      console.error('Save state error:', e);
+      alert('Failed to save game');
+    }
+  };
+
+  const handleReset = () => {
+    if (!confirm('Reset game? Unsaved progress will be lost.')) return;
+    
+    if (nesRef.current && game?.romData) {
+      try {
+        const romData = game.romData instanceof Uint8Array ? 
+          Array.from(game.romData) : 
+          Array.from(new Uint8Array(game.romData));
+        
+        nesRef.current.loadROM(romData.join(''));
+        setPaused(false);
+        setPlaying(true);
+      } catch (e) {
+        console.error('Reset error:', e);
+      }
+    }
+  };
+
+  const togglePause = () => {
+    setPaused(!isPaused);
+  };
+
+  if (!game) return <div className="text-white p-4">Game not found</div>;
+
+  const gameSaveStates = saveStates.filter((s) => s.gameId === gameId);
+
+  return (
+    <div className="h-full flex flex-col bg-black">
+      {/* Control Bar */}
+      <div className="bg-gradient-to-b from-gray-700 to-gray-800 border-b border-gray-600 p-2 flex items-center gap-2">
+        <button
+          onClick={togglePause}
+          disabled={!emulatorReady}
+          className="px-3 py-1 bg-blue-500 hover:bg-blue-600 disabled:bg-gray-600 disabled:cursor-not-allowed text-white text-xs font-bold border border-blue-700 flex items-center gap-1"
+          title={isPaused ? 'Resume' : 'Pause'}
+        >
+          {isPaused ? <Play size={14} /> : <Pause size={14} />}
+          {isPaused ? 'Resume' : 'Pause'}
+        </button>
+
+        <button
+          onClick={handleReset}
+          disabled={!emulatorReady}
+          className="px-3 py-1 bg-gray-600 hover:bg-gray-700 disabled:bg-gray-500 disabled:cursor-not-allowed text-white text-xs font-bold border border-gray-500 flex items-center gap-1"
+          title="Reset"
+        >
+          <RotateCcw size={14} />
+          Reset
+        </button>
+
+        <div className="w-px h-6 bg-gray-600" />
+
+        <button
+          onClick={handleSaveState}
+          disabled={!emulatorReady}
+          className="px-3 py-1 bg-green-600 hover:bg-green-700 disabled:bg-gray-600 disabled:cursor-not-allowed text-white text-xs font-bold border border-green-800 flex items-center gap-1"
+          title="Save State"
+        >
+          <Save size={14} />
+          Save
+        </button>
+
+        <button
+          onClick={() => setShowSaveStates(!showSaveStates)}
+          className="px-3 py-1 bg-green-600 hover:bg-green-700 text-white text-xs font-bold border border-green-800 flex items-center gap-1"
+          title="Load State"
+        >
+          <FolderOpen size={14} />
+          Load ({gameSaveStates.length})
+        </button>
+
+        <div className="w-px h-6 bg-gray-600" />
+
+        <button
+          onClick={() => updateConfig({ enableSound: !config.enableSound })}
+          className="px-2 py-1 bg-gray-600 hover:bg-gray-700 text-white border border-gray-500"
+          title={config.enableSound ? 'Mute' : 'Unmute'}
+        >
+          {config.enableSound ? <Volume2 size={14} /> : <VolumeX size={14} />}
+        </button>
+
+        <button
+          onClick={() => setShowSettings(!showSettings)}
+          className="px-2 py-1 bg-gray-600 hover:bg-gray-700 text-white border border-gray-500"
+          title="Settings"
+        >
+          <SettingsIcon size={14} />
+        </button>
+
+        <div className="flex-1" />
+
+        <div className="text-xs text-gray-300">
+          {game.title} - {game.platform}
+        </div>
+
+        <button
+          onClick={onExit}
+          className="px-3 py-1 bg-red-600 hover:bg-red-700 text-white text-xs font-bold border border-red-800"
+        >
+          Exit
+        </button>
+      </div>
+
+      {/* Main Content */}
+      <div className="flex-1 flex items-center justify-center relative bg-gradient-to-br from-gray-900 via-black to-gray-900">
+        {/* Game Canvas */}
+        <div className="relative">
+          <canvas
+            ref={canvasRef}
+            width={256}
+            height={240}
+            className={`border-4 border-gray-800 shadow-2xl ${config.enableCRTFilter ? 'crt-screen' : ''} ${
+              config.enableScanlines ? 'pixel-perfect' : ''
+            }`}
+            style={{
+              imageRendering: 'pixelated',
+              width: '640px',
+              height: '480px',
+            }}
+          />
+          {isPaused && emulatorReady && (
+            <div className="absolute inset-0 bg-black bg-opacity-70 flex items-center justify-center backdrop-blur-sm">
+              <div className="text-white text-3xl font-bold tracking-wider animate-pulse">PAUSED</div>
+            </div>
+          )}
+        </div>
+
+        {/* Settings Panel */}
+        {showSettings && (
+          <div className="absolute right-4 top-4 bg-gray-800 border-2 border-gray-600 p-4 w-64 shadow-2xl">
+            <h3 className="text-white font-bold mb-3 border-b border-gray-600 pb-2">Display & Audio</h3>
+            
+            <div className="space-y-3">
+              <label className="flex items-center text-white text-sm cursor-pointer hover:text-blue-400">
+                <input
+                  type="checkbox"
+                  checked={config.enableCRTFilter}
+                  onChange={(e) => updateConfig({ enableCRTFilter: e.target.checked })}
+                  className="mr-2"
+                />
+                CRT Filter
+              </label>
+
+              <label className="flex items-center text-white text-sm cursor-pointer hover:text-blue-400">
+                <input
+                  type="checkbox"
+                  checked={config.enableScanlines}
+                  onChange={(e) => updateConfig({ enableScanlines: e.target.checked })}
+                  className="mr-2"
+                />
+                Scanlines
+              </label>
+
+              <div>
+                <label className="text-white text-sm block mb-1">
+                  Volume: {config.volume}%
+                </label>
+                <input
+                  type="range"
+                  min="0"
+                  max="100"
+                  value={config.volume}
+                  onChange={(e) => updateConfig({ volume: parseInt(e.target.value) })}
+                  className="w-full accent-blue-500"
+                />
+              </div>
+
+              <div>
+                <label className="text-white text-sm block mb-1">
+                  Speed: {config.speedMultiplier}x
+                </label>
+                <select
+                  value={config.speedMultiplier}
+                  onChange={(e) => updateConfig({ speedMultiplier: parseFloat(e.target.value) })}
+                  className="w-full bg-gray-700 text-white border border-gray-600 px-2 py-1 rounded"
+                >
+                  <option value="0.5">0.5x (Slow)</option>
+                  <option value="1">1x (Normal)</option>
+                  <option value="1.5">1.5x (Fast)</option>
+                  <option value="2">2x (Turbo)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Save States Panel */}
+        {showSaveStates && (
+          <div className="absolute left-4 top-4 bg-gray-800 border-2 border-gray-600 p-4 w-72 shadow-2xl max-h-96 overflow-y-auto">
+            <h3 className="text-white font-bold mb-3 border-b border-gray-600 pb-2">Save States</h3>
+            
+            {gameSaveStates.length === 0 ? (
+              <p className="text-gray-400 text-sm italic">No save states yet. Click Save to create one.</p>
+            ) : (
+              <div className="space-y-2">
+                {gameSaveStates.map((save) => (
+                  <div
+                    key={save.id}
+                    className="bg-gray-700 p-3 border border-gray-600 hover:bg-gray-600 cursor-pointer transition-colors rounded"
+                    onClick={() => {
+                      // TODO: Implement load state
+                      alert('Load state: ' + save.name);
+                    }}
+                  >
+                    <div className="text-white text-sm font-bold">{save.name}</div>
+                    <div className="text-gray-400 text-xs mt-1">
+                      {new Date(save.timestamp).toLocaleString()}
+                    </div>
+                    <div className="text-blue-400 text-xs mt-1">
+                      Slot {save.slot}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Controller Guide */}
+      <div className="bg-gradient-to-b from-gray-800 to-gray-900 border-t border-gray-600 p-2 text-xs text-gray-300">
+        <div className="flex justify-center gap-6">
+          <span className="font-mono">↑↓←→: D-Pad</span>
+          <span className="font-mono">Z: A Button</span>
+          <span className="font-mono">X: B Button</span>
+          <span className="font-mono">Enter: Start</span>
+          <span className="font-mono">Shift: Select</span>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default EmulatorScreen;

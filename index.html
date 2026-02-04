@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  
+  <!-- Windows 97 Ultimate PWA Meta Tags -->
+  <title>Windows 97 Ultimate - AI-Powered Gaming & Productivity</title>
+  <meta name="description" content="A nostalgic Windows 97 experience with modern AI-powered gaming and productivity features" />
+  <meta name="keywords" content="Windows 97, AI, gaming, productivity, retro, nostalgia" />
+  <meta name="author" content="MiniMax Agent" />
+  
+  <!-- PWA Manifest -->
+  <link rel="manifest" href="/manifest.json" />
+  
+  <!-- Theme Colors -->
+  <meta name="theme-color" content="#008080" />
+  <meta name="msapplication-TileColor" content="#008080" />
+  <meta name="msapplication-navbutton-color" content="#008080" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  
+  <!-- Apple Touch Icons -->
+  <link rel="apple-touch-icon" href="/icons/icon-192x192.png" />
+  <link rel="apple-touch-icon" sizes="152x152" href="/icons/icon-152x152.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-192x192.png" />
+  <link rel="apple-touch-icon" sizes="167x167" href="/icons/icon-152x152.png" />
+  
+  <!-- Apple PWA Settings -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Windows 97 Ultimate" />
+  <meta name="apple-touch-fullscreen" content="yes" />
+  
+  <!-- Microsoft PWA Settings -->
+  <meta name="msapplication-TileImage" content="/icons/icon-144x144.png" />
+  <meta name="msapplication-config" content="/browserconfig.xml" />
+  
+  <!-- Favicon -->
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/icon-32x32.png" />
+  <link rel="icon" type="image/png" sizes="16x16" href="/icons/icon-16x16.png" />
+  <link rel="shortcut icon" href="/favicon.ico" />
+  
+  <!-- Open Graph Meta Tags -->
+  <meta property="og:title" content="Windows 97 Ultimate" />
+  <meta property="og:description" content="A nostalgic Windows 97 experience with modern AI-powered features" />
+  <meta property="og:type" content="website" />
+  <meta property="og:image" content="/icons/icon-512x512.png" />
+  <meta property="og:url" content="/" />
+  
+  <!-- Twitter Card Meta Tags -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Windows 97 Ultimate" />
+  <meta name="twitter:description" content="A nostalgic Windows 97 experience with modern AI-powered features" />
+  <meta name="twitter:image" content="/icons/icon-512x512.png" />
+  
+  <!-- Windows 97 Styling -->
+  <style>
+    /* Windows 97 Loading Screen */
+    .loading-screen {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(135deg, #008080 0%, #004040 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+      color: white;
+      font-family: 'MS Sans Serif', sans-serif;
+    }
+    
+    .loading-logo {
+      font-size: 48px;
+      font-weight: bold;
+      margin-bottom: 20px;
+      text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+    }
+    
+    .loading-text {
+      font-size: 18px;
+      margin-bottom: 10px;
+      text-shadow: 1px 1px 2px rgba(0,0,0,0.5);
+    }
+    
+    .loading-bar {
+      width: 300px;
+      height: 20px;
+      background: rgba(255,255,255,0.2);
+      border: 2px outset white;
+      overflow: hidden;
+      margin-top: 20px;
+    }
+    
+    .loading-progress {
+      height: 100%;
+      background: linear-gradient(90deg, #00FF00 0%, #FFFF00 50%, #FF0000 100%);
+      width: 0%;
+      transition: width 0.3s ease;
+    }
+    
+    .loading-footer {
+      position: absolute;
+      bottom: 20px;
+      font-size: 12px;
+      opacity: 0.8;
+    }
+  </style>
+</head>
+
+<body>
+  <!-- Loading Screen -->
+  <div id="loading-screen" class="loading-screen">
+    <div class="loading-logo">Windows 97 Ultimate</div>
+    <div class="loading-text">Loading AI-Powered Features...</div>
+    <div class="loading-bar">
+      <div id="loading-progress" class="loading-progress"></div>
+    </div>
+    <div class="loading-footer">Powered by MiniMax Agent</div>
+  </div>
+  
+  <div id="root"></div>
+  <script type="module" src="/src/main.tsx"></script>
+  
+  <!-- Service Worker Registration -->
+  <script>
+    // Show loading progress
+    function updateLoadingProgress(percent) {
+      const progressBar = document.getElementById('loading-progress');
+      if (progressBar) {
+        progressBar.style.width = percent + '%';
+      }
+    }
+    
+    // Simulate loading progress
+    let progress = 0;
+    const interval = setInterval(() => {
+      progress += Math.random() * 15;
+      if (progress > 100) progress = 100;
+      updateLoadingProgress(progress);
+      
+      if (progress >= 100) {
+        clearInterval(interval);
+        setTimeout(() => {
+          const loadingScreen = document.getElementById('loading-screen');
+          if (loadingScreen) {
+            loadingScreen.style.opacity = '0';
+            loadingScreen.style.transition = 'opacity 0.5s ease';
+            setTimeout(() => {
+              loadingScreen.remove();
+            }, 500);
+          }
+        }, 500);
+      }
+    }, 200);
+    
+    // Register Service Worker
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js')
+          .then((registration) => {
+            console.log('SW registered: ', registration);
+          })
+          .catch((registrationError) => {
+            console.log('SW registration failed: ', registrationError);
+          });
+      });
+    }
+    
+    // Handle PWA install prompt
+    let deferredPrompt;
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      console.log('PWA install prompt available');
+    });
+    
+    // Handle app installed
+    window.addEventListener('appinstalled', (e) => {
+      console.log('PWA was installed');
+      deferredPrompt = null;
+    });
+  </script>
+</body>
+
+</html>

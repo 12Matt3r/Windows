@@ -1,0 +1,224 @@
+<html>
+  <head>
+    <title>3D Driving Simulator with Realistic Physics</title>
+    <style>
+      body {
+        margin: 0;
+        overflow: hidden;
+        background-color: #000;
+        font-family: Arial, sans-serif;
+      }
+      #instructions {
+        position: absolute;
+        top: 10px;
+        left: 10px;
+        color: white;
+        font-family: Arial, sans-serif;
+        z-index: 1;
+        background-color: rgba(0, 0, 0, 0.7);
+        padding: 15px;
+        border-radius: 10px;
+        max-width: 300px;
+      }
+      #speedometer {
+        position: absolute;
+        bottom: 20px;
+        right: 20px;
+        width: 150px;
+        height: 150px;
+        border-radius: 50%;
+        box-shadow: inset 0 0 10px #000;
+        z-index: 1;
+        transition: background 0.2s;
+        background: rgba(0, 0, 0, 0.5);
+        border: 2px solid rgba(255, 255, 255, 0.3);
+      }
+      #needle {
+        position: absolute;
+        width: 4px;
+        height: 70px;
+        background: red;
+        top: 5px;
+        left: 73px;
+        transform-origin: bottom center;
+        box-shadow: 0 0 5px rgba(255, 0, 0, 0.7);
+      }
+      #speed-text {
+        position: absolute;
+        width: 100%;
+        text-align: center;
+        bottom: 20px;
+        left: 0;
+        color: white;
+        font-family: Arial, sans-serif;
+        font-size: 18px;
+        text-shadow: 0 0 5px rgba(0, 0, 0, 0.7);
+      }
+      #acceleration-text {
+        position: absolute;
+        bottom: 40px;
+        left: 20px;
+        color: white;
+        font-family: Arial, sans-serif;
+        font-size: 18px;
+        text-shadow: 0 0 5px rgba(0, 0, 0, 0.7);
+        background-color: rgba(0, 0, 0, 0.5);
+        padding: 5px 10px;
+        border-radius: 5px;
+      }
+
+      #distance-text {
+        position: absolute;
+        bottom: 20px;
+        left: 20px;
+        color: white;
+        font-family: Arial, sans-serif;
+        font-size: 18px;
+        text-shadow: 0 0 5px rgba(0, 0, 0, 0.7);
+        background-color: rgba(0, 0, 0, 0.5);
+        padding: 5px 10px;
+        border-radius: 5px;
+      }
+      .player-name {
+        color: white;
+        font-family: Arial, sans-serif;
+        background-color: rgba(0, 0, 0, 0.7);
+        padding: 2px 6px;
+        border-radius: 4px;
+        font-size: 14px;
+        pointer-events: none;
+        position: absolute;
+        transform: translate(-50%, -100%);
+        text-shadow: 0 0 5px black;
+      }
+      #joystick-zone {
+        position: absolute;
+        bottom: 20px;
+        left: 20px;
+        width: 150px;
+        height: 150px;
+        z-index: 2;
+      }
+      /* Hide joystick on desktop */
+      @media (min-width: 768px) {
+        #joystick-zone {
+          display: none;
+        }
+      }
+      #leaderboard {
+        position: absolute;
+        top: 20px;
+        right: 20px;
+        background: rgba(0, 0, 0, 0.7);
+        padding: 10px;
+        border-radius: 5px;
+        color: white;
+        font-family: Arial, sans-serif;
+        min-width: 250px;
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        backdrop-filter: blur(5px);
+      }
+      
+      #leaderboard h2 {
+        margin: 0 0 10px 0;
+        font-size: 16px;
+        text-align: center;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.3);
+        padding-bottom: 5px;
+      }
+      
+      .leaderboard-entry {
+        display: flex;
+        justify-content: space-between;
+        margin: 5px 0;
+        font-size: 14px;
+        padding: 3px 0;
+      }
+      
+      .leaderboard-entry span:first-child {
+        margin-right: 2px; 
+      }
+      
+      .leaderboard-entry.current-player {
+        color: #ffff00;
+        font-weight: bold;
+      }
+      
+      #loading-screen {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background-color: #000;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        z-index: 9999;
+        color: white;
+        font-family: Arial, sans-serif;
+      }
+      
+      #loading-progress {
+        width: 300px;
+        height: 20px;
+        background-color: #333;
+        border-radius: 10px;
+        margin-top: 20px;
+        overflow: hidden;
+      }
+      
+      #progress-bar {
+        height: 100%;
+        width: 0%;
+        background-color: #3366ff;
+        transition: width 0.3s ease;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="loading-screen">
+      <h1>Loading 3D Driving Simulator</h1>
+      <div id="loading-progress">
+        <div id="progress-bar"></div>
+      </div>
+      <p id="loading-text">Initializing physics...</p>
+    </div>
+    
+    <div id="instructions">
+      <h1>3D Driving Simulator</h1>
+      <p>
+        Use <strong>Arrow Keys</strong> or <strong>WASD</strong> to drive your car with realistic
+        physics!
+      </p>
+      <p>Press <strong>F</strong> to flip your car if it gets stuck.</p>
+      <p>Hold <strong>Down Arrow</strong> when stopped to reverse.</p>
+      <p>
+        Pick up the <strong>yellow orbs</strong> to increase your acceleration!
+      </p>
+    </div>
+    <div id="speedometer">
+      <div id="needle"></div>
+      <div id="speed-text">0 km/h</div>
+    </div>
+    <div id="acceleration-text">Acceleration: 1</div>
+    <div id="distance-text">Distance: 0 m</div>
+    <div id="leaderboard">
+      <h2>Current Speeds</h2>
+    </div>
+    <div id="joystick-zone"></div>
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.132.2/build/three.module.js"
+        }
+      }
+    </script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/cannon.js/0.6.2/cannon.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/nipplejs@0.10.1/dist/nipplejs.min.js"></script>
+    <script src="config.js" type="module"></script>
+    <script src="app.js" type="module"></script>
+  </body>
+</html>

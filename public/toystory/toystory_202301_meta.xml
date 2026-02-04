@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<metadata>
+  <identifier>toystory_202301</identifier>
+  <mediatype>software</mediatype>
+  <collection>softwarelibrary_contribs_notworking</collection>
+  <collection>softwarelibrary_contribs</collection>
+  <collection>softwarelibrary</collection>
+  <collection>emulation</collection>
+  <description>TOY STORY 1995</description>
+  <emulator>ruffle-swf</emulator>
+  <language>eng</language>
+  <scanner>Internet Archive HTML5 Uploader 1.7.0</scanner>
+  <subject>TOY STORY</subject>
+  <title>Toy Story</title>
+  <uploader>chaveromolina@gmail.com</uploader>
+  <publicdate>2023-01-02 20:10:14</publicdate>
+  <addeddate>2023-01-02 20:10:14</addeddate>
+  <curation>[curator]validator@archive.org[/curator][date]20230102201530[/date][comment]checked for malware[/comment]</curation>
+  <creator>Disney Interactive Studios</creator>
+</metadata>

@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ChromaShift: Reality Hacker</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    
+    body {
+      width: 320px;
+      min-height: 400px;
+      background: linear-gradient(135deg, #000000 0%, #0a0a0a 50%, #1a1a1a 100%);
+      color: #00E5D1;
+      font-family: 'JetBrains Mono', monospace;
+      overflow: hidden;
+    }
+    
+    .header {
+      padding: 16px;
+      background: rgba(0, 0, 0, 0.8);
+      border-bottom: 1px solid #00E5D1;
+      text-align: center;
+    }
+    
+    .logo {
+      font-size: 18px;
+      font-weight: bold;
+      color: #00E5D1;
+      text-shadow: 0 0 10px #00E5D1;
+      margin-bottom: 4px;
+    }
+    
+    .subtitle {
+      font-size: 11px;
+      color: #888;
+      opacity: 0.8;
+    }
+    
+    .status-panel {
+      padding: 16px;
+      background: rgba(0, 229, 209, 0.05);
+      margin: 12px;
+      border-radius: 8px;
+      border: 1px solid rgba(0, 229, 209, 0.3);
+    }
+    
+    .status-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 12px;
+    }
+    
+    .status-label {
+      color: #00E5D1;
+    }
+    
+    .status-value {
+      color: #fff;
+      font-weight: bold;
+    }
+    
+    .controls {
+      padding: 16px;
+    }
+    
+    .launch-btn {
+      width: 100%;
+      padding: 12px;
+      background: linear-gradient(45deg, #00E5D1, #00B8A9);
+      color: #000;
+      border: none;
+      border-radius: 8px;
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: bold;
+      font-size: 14px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+    
+    .launch-btn:hover {
+      background: linear-gradient(45deg, #00B8A9, #00E5D1);
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(0, 229, 209, 0.4);
+    }
+    
+    .launch-btn:active {
+      transform: translateY(0);
+    }
+    
+    .secondary-btn {
+      width: 100%;
+      padding: 8px;
+      margin-top: 8px;
+      background: transparent;
+      color: #00E5D1;
+      border: 1px solid #00E5D1;
+      border-radius: 6px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+    
+    .secondary-btn:hover {
+      background: rgba(0, 229, 209, 0.1);
+    }
+    
+    .features {
+      padding: 12px;
+      background: rgba(0, 0, 0, 0.3);
+      margin: 12px;
+      border-radius: 8px;
+    }
+    
+    .features-title {
+      font-size: 12px;
+      color: #00E5D1;
+      margin-bottom: 8px;
+      text-align: center;
+      font-weight: bold;
+    }
+    
+    .feature-list {
+      list-style: none;
+      font-size: 10px;
+      color: #ccc;
+    }
+    
+    .feature-list li {
+      margin-bottom: 4px;
+      padding-left: 16px;
+      position: relative;
+    }
+    
+    .feature-list li:before {
+      content: '►';
+      position: absolute;
+      left: 0;
+      color: #00E5D1;
+    }
+    
+    .version {
+      position: absolute;
+      bottom: 8px;
+      right: 12px;
+      font-size: 9px;
+      color: #666;
+    }
+    
+    .loading {
+      display: none;
+      text-align: center;
+      padding: 20px;
+      color: #00E5D1;
+    }
+    
+    .loading.show {
+      display: block;
+    }
+    
+    .spinner {
+      width: 20px;
+      height: 20px;
+      border: 2px solid #00E5D1;
+      border-top: 2px solid transparent;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+      margin: 0 auto 10px;
+    }
+    
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="logo">CHROMASHIFT</div>
+    <div class="subtitle">Reality Hacking System v1.0</div>
+  </div>
+  
+  <div class="status-panel">
+    <div class="status-item">
+      <span class="status-label">System Status:</span>
+      <span class="status-value" id="systemStatus">Online</span>
+    </div>
+    <div class="status-item">
+      <span class="status-label">Reality Stability:</span>
+      <span class="status-value" id="realityStatus">98.7%</span>
+    </div>
+    <div class="status-item">
+      <span class="status-label">Active Anomalies:</span>
+      <span class="status-value" id="anomalyCount">12</span>
+    </div>
+    <div class="status-item">
+      <span class="status-label">Player Level:</span>
+      <span class="status-value" id="playerLevel">1</span>
+    </div>
+  </div>
+  
+  <div class="controls">
+    <button class="launch-btn" id="launchBtn">
+      Launch Reality Hacker
+    </button>
+    <button class="secondary-btn" id="newTabBtn">
+      Open in New Tab
+    </button>
+  </div>
+  
+  <div class="features">
+    <div class="features-title">Available Systems</div>
+    <ul class="feature-list">
+      <li>AI Companion Assistant</li>
+      <li>Procedural Quest Generation</li>
+      <li>3D Reality Environments</li>
+      <li>Multiplayer Collaboration</li>
+      <li>Advanced Audio System</li>
+      <li>Reality Manipulation Tools</li>
+      <li>Achievement Tracking</li>
+      <li>Cross-Platform Sync</li>
+    </ul>
+  </div>
+  
+  <div class="version">v1.0.0</div>
+  
+  <div class="loading" id="loading">
+    <div class="spinner"></div>
+    Initializing Reality Matrix...
+  </div>
+  
+  <script src="popup.js"></script>
+</body>
+</html>

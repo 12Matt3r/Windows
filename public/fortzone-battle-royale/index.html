@@ -1,0 +1,214 @@
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Office Battle Royale</title>
+    <meta name="description" content="Epic first-person shooter battle in an office environment!">
+    <link rel="stylesheet" href="styles.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "https://esm.sh/three@0.158.0",
+            "three/addons/": "https://esm.sh/three@0.158.0/examples/jsm/",
+            "@websim/websim-socket": "https://esm.websim.com/@websim/websim-socket"
+        }
+    }
+    </script>
+</head>
+<body>
+    <!-- Game Canvas -->
+    <canvas id="c"></canvas>
+    
+    <!-- Pointer Lock Controls -->
+    <div id="blocker">
+        <div id="instructions">
+            <p style="font-size:36px">Click to play</p>
+            <p>
+                Move: WASD<br/>
+                Jump: SPACE<br/>
+                Look: MOUSE<br/>
+                Shoot: LEFT CLICK<br/>
+                Sprint: SHIFT<br/>
+                Pause: CTRL
+            </p>
+        </div>
+    </div>
+
+    <!-- Enhanced UI Elements -->
+    <div id="crosshair">+</div>
+    
+    <!-- Settings Toggle Button -->
+    <button id="settings-toggle" style="position: fixed; top: 20px; right: 250px; z-index: 200; background: rgba(247, 100, 38, 0.8); border: none; border-radius: 6px; padding: 8px 12px; color: white; cursor: pointer; font-family: 'Orbitron', monospace;">⚙️ Settings</button>
+    
+    <div id="ui-container">
+        <div id="health-container">
+            <div id="health-bar">
+                <div id="health-bar-fill"></div>
+            </div>
+            <span id="health-text">Health</span>
+        </div>
+        
+        <div id="weapon-info"></div>
+        
+        <button id="reset-button">Reset Character (-1 Kill)</button>
+    </div>
+    
+    <div id="leaderboard"></div>
+    
+    <div id="kill-feed"></div>
+    
+    <div id="notification-container"></div>
+    
+    <!-- Death Screen -->
+    <div id="death-screen">
+        <div id="death-content">
+            <h2 id="death-message"></h2>
+            <button id="respawn-button">Respawn</button>
+            <button id="quit-button">Quit to Menu</button>
+        </div>
+    </div>
+    
+    <!-- Game Over Screen -->
+    <div id="game-over-screen">
+        <div id="game-over-content">
+            <h2 id="game-over-message"></h2>
+            <button id="play-again-button">Play Again</button>
+        </div>
+    </div>
+
+    <!-- Enhanced Loading Screen -->
+    <div id="loading-cover">
+        <div class="loading-background"></div>
+        <div id="unity-loading-bar">
+            <div class="game-title">
+                <h1>FORTZONE</h1>
+                <p class="subtitle">Battle Royale</p>
+            </div>
+            
+            <div id="unity-logo">
+                <img src="logo.png" alt="Fortzone Logo">
+            </div>
+            
+            <div class="progress-container">
+                <div id="unity-progress-bar-empty">
+                    <div id="unity-progress-bar-full"></div>
+                    <div class="progress-glow"></div>
+                </div>
+                <div class="progress-text">
+                    <span id="progress-percentage">0%</span>
+                    <span id="loading-text">Initializing...</span>
+                </div>
+            </div>
+            
+            <div class="loading-tips">
+                <p id="current-tip">Tip: Use WASD to move around the battlefield</p>
+            </div>
+            
+            <div class="spinner" style="display: none;"></div>
+        </div>
+    </div>
+
+    <!-- Controls Info (appears briefly after loading) -->
+    <div id="controls-info" class="controls-overlay">
+        <div class="controls-content">
+            <h3>Controls</h3>
+            <div class="control-group">
+                <span class="keys">WASD</span>
+                <span class="action">Move</span>
+            </div>
+            <div class="control-group">
+                <span class="keys">Mouse</span>
+                <span class="action">Look Around</span>
+            </div>
+            <div class="control-group">
+                <span class="keys">Click</span>
+                <span class="action">Shoot</span>
+            </div>
+            <p class="mobile-note">On mobile: Use touch controls</p>
+            <button id="close-controls">Got it!</button>
+        </div>
+    </div>
+
+    <!-- Game Mode Selection Screen -->
+    <div id="game-mode-selection">
+        <div class="mode-selection-content">
+            <h1>Choose Your Game Mode</h1>
+            <div class="game-modes">
+                <div class="game-mode-card" id="battle-royale-mode">
+                    <h2>Office Battle Royale</h2>
+                    <p>Epic FPS action with weapon progression</p>
+                    <div class="mode-features">
+                        <span>25 kills to win</span>
+                        <span>Weapon progression</span>
+                        <span>Fast-paced combat</span>
+                    </div>
+                </div>
+                <div class="game-mode-card" id="hide-seek-mode">
+                    <h2>ShadowSeek</h2>
+                    <p>Thrilling hide and seek in 3D</p>
+                    <div class="mode-features">
+                        <span>Seekers vs Hiders</span>
+                        <span>Stealth gameplay</span>
+                        <span>Time-based survival</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hide and Seek UI -->
+    <div id="hide-seek-ui" style="display: none;">
+        <div id="hide-seek-timer">
+            <div class="timer-display">
+                <span id="timer-minutes">05</span>:<span id="timer-seconds">00</span>
+            </div>
+            <div class="timer-label">Time Remaining</div>
+        </div>
+        
+        <div id="role-indicator">
+            <div id="role-badge"></div>
+            <div id="role-description"></div>
+        </div>
+        
+        <div id="hide-seek-players">
+            <div class="players-header">Players</div>
+            <div id="players-list"></div>
+        </div>
+        
+        <div id="game-status">
+            <div id="hiders-remaining">Hiders Remaining: <span>0</span></div>
+            <div id="seekers-count">Seekers: <span>0</span></div>
+        </div>
+    </div>
+
+    <!-- Hide and Seek Controls -->
+    <div id="hide-seek-controls" style="display: none;">
+        <div class="controls-info">
+            <div>WASD - Move</div>
+            <div>Space - Jump</div>
+            <div>Shift - Sprint</div>
+            <div>Click - Tag (Seekers only)</div>
+        </div>
+    </div>
+
+    <!-- Main Game Script -->
+    <script type="module" src="game.js"></script>
+
+    <script>
+        // Add settings toggle functionality
+        document.addEventListener('DOMContentLoaded', () => {
+            const settingsToggle = document.getElementById('settings-toggle');
+            if (settingsToggle) {
+                settingsToggle.addEventListener('click', () => {
+                    if (window.uiSystem) {
+                        window.uiSystem.toggleSettings();
+                    }
+                });
+            }
+        });
+    </script>
+</body>
+</html>
